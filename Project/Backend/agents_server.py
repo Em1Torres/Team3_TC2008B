@@ -10,11 +10,11 @@ from randomAgents.model import RandomModel
 from randomAgents.agent import RandomAgent, ObstacleAgent
 
 # Size of the board:
-number_agents = 10
-width = 28
-height = 28
+# number_agents = 10
+# width = 28
+# height = 28
 randomModel = None
-currentStep = 0
+# currentStep = 0
 
 # This application will be used to interact with WebGL
 app = Flask("Traffic example")

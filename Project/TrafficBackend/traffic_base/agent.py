@@ -59,6 +59,7 @@ class Car(CellAgent):
             self.cell = cell
             self.direction = direction
             self.steps_taken += 1
+            
     def step(self):
         """ 
         Determines the new direction it will take, and then moves

@@ -9,7 +9,7 @@ from traffic_base.agent import *
 from traffic_base.model import CityModel
 
 # Size of the board:
-number_agents = 10
+number_agents = 1
 width = 28
 height = 28
 cityModel = None

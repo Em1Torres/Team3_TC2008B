@@ -148,7 +148,7 @@ class APIConnectionScene extends Scene {
         this.addObject('building', 'color', buildingArrays, randomColor());
 
         const carArrays = carLoader.loadObj(this.objStrings['car']);
-        fitToCell(carArrays, 1.0, 0.6);            // car about 0.6 of a cell
+        fitToCell(carArrays, 2.0, 0.6);            // car about 0.6 of a cell
         this.addObject('car', 'color', carArrays, randomColor());
         const white = twgl.createTexture(gl, { src: [255, 255, 255, 255], min: gl.NEAREST, mag: gl.NEAREST });
         this.textures['building'] = white;

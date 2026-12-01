@@ -1,3 +1,4 @@
+import numpy as np
 from mesa import Model
 from mesa.discrete_space import OrthogonalMooreGrid
 from .agent import *
@@ -21,6 +22,8 @@ class CityModel(Model):
         dataDictionary = json.load(open("city_files/mapDictionary.json"))
 
         self.num_agents = N
+        print(f"Model parameters: {self.num_agents}")
+        self.spawn_points = []
         self.traffic_lights = []
 
         # Load the map file. The map file is a text file where each character represents an agent.
@@ -29,6 +32,12 @@ class CityModel(Model):
             self.width = len(lines[0].strip())
             self.height = len(lines)
 
+            self.spawn_points = [
+                (0, 0),                              
+                (self.width - 1, 0),                 
+                (0, self.height - 1),                
+                (self.width - 1, self.height - 1),   
+            ]
             self.grid = OrthogonalMooreGrid(
                 [self.width, self.height], capacity=100, torus=False
             )
@@ -56,9 +65,12 @@ class CityModel(Model):
 
                     elif col == "D":
                         agent = Destination(self, cell)
-        Car(self,self.grid[(0,0)])
 
-        self.running = True
+        for _ in range(self.num_agents):
+            pos = self.random.choice(self.spawn_points)
+            Car(self, self.grid[pos])
+
+   
 
     def step(self):
         """Advance the model by one step."""

@@ -21,7 +21,7 @@ export const obstacles: Object3DProgram[] = [];
 
 // Define the data object to send to the server
 const initData = {
-    NAgents: 1,
+    NAgents: 4,
     width: 5,
     height: 5
 };

@@ -20,19 +20,22 @@ class Car(CellAgent):
         def can_enter(cell):
             has_road = any(isinstance(a, Road) for a in cell.agents)
             has_car = any(isinstance(a, Car) for a in cell.agents)
-            return has_road and not has_car
-        
+
+            light = next((a for a in cell.agents if isinstance(a, Traffic_Light)), None)
+            red_light = light is not None and not light.state
+
+            return (has_road or light is not None) and not has_car and not red_light
+
         options = self.cell.neighborhood.select(can_enter)
         car_x, car_y = self.cell.coordinate
 
-        valid_moves = []  # list of (cell, direction)
+        valid_moves = []
 
         for cell in options:
             road_x, road_y = cell.coordinate
             direction_x = road_x - car_x
             direction_y = road_y - car_y
 
-            # Skip diagonals and staying in place
             if abs(direction_x) + abs(direction_y) != 1:
                 continue
 
@@ -45,10 +48,10 @@ class Car(CellAgent):
             else:
                 direction = "Down"
 
-            # Direction of the road in the candidate cell
-            road = next(a for a in cell.agents if isinstance(a, Road))
+            # Road may be missing if the cell is only a traffic light
+            road = next((a for a in cell.agents if isinstance(a, Road)), None)
 
-            if validMovement(direction, road.direction):
+            if road is None or validMovement(direction, road.direction):
                 valid_moves.append((cell, direction))
 
         if valid_moves:
@@ -56,7 +59,6 @@ class Car(CellAgent):
             self.cell = cell
             self.direction = direction
             self.steps_taken += 1
-
     def step(self):
         """ 
         Determines the new direction it will take, and then moves

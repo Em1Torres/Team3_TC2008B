@@ -18,6 +18,7 @@ const agent_server_uri = "http://localhost:8585/";
 // Initialize arrays to store agents and obstacles
 export const agents: Object3DProgram[] = [];
 export const obstacles: Object3DProgram[] = [];
+export const destinations: Object3DProgram[] = [];
 
 // Define the data object to send to the server
 const initData = {
@@ -140,6 +141,24 @@ export async function getObstacles(
 
     } catch (error) {
         // Log any errors that occur during the request
+        console.log(error);
+    }
+}
+
+export async function getDestinations(scene: Scene, name: string){
+    try{
+        let response = await fetch(agent_server_uri+"getDestinations");
+        if(response.ok){
+            let result=await response.json();
+            for(const destination of result.positions){
+                const newDestination = scene.duplicateObject(name+destination.id, name, randomColor());
+                newDestination.id = destination.id;
+                newDestination.setPosition(destination.x, destination.y, destination.z);
+                destinations.push(newDestination);
+            }
+        }
+    }
+    catch(error){
         console.log(error);
     }
 }

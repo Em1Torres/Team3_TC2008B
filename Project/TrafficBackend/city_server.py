@@ -142,6 +142,36 @@ def updateModel():
             return jsonify({"message": "Error during step."}), 500
 
 
+@app.route("/getDestinations", methods=["GET"])
+@cross_origin()
+def getDestinations():
+    global cityModel
+
+    if request.method == "GET":
+        try:
+            # Get the positions of the destinations and return them to WebGL in JSON format.
+            destinationCells = cityModel.grid.all_cells.select(
+                lambda cell: any(isinstance(obj, Destination) for obj in cell.agents)
+            )
+
+            agents = [
+                (cell.coordinate, agent)
+                for cell in destinationCells
+                for agent in cell.agents
+                if isinstance(agent, Destination)
+            ]
+
+            destinationPositions = [
+                {"id": str(a.unique_id), "x": coordinate[0], "y": 1, "z": coordinate[1]}
+                for (coordinate, a) in agents
+            ]
+
+            return jsonify({"positions": destinationPositions})
+        except Exception as e:
+            print(e)
+            return jsonify({"message": "Error with destination positions"}), 500
+
+
 if __name__ == "__main__":
     # Run the flask server in port 8585
     host = os.environ.get("FLASK_HOST", "localhost")

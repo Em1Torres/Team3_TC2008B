@@ -21,7 +21,7 @@ import { Scene } from '../libs/scene_multi_shader.js';
 import { randomColor } from '../libs/color.ts';
 import { Object3DProgram } from '../libs/object3d_multi_shader.ts';
 import { Camera3D } from '../libs/camera3d.ts';
-// import { cubeFaceColors } from '../libs/shapes.ts';
+import { cubeFaceColors } from '../libs/shapes.ts';
 import { ObjLoader, type ObjArrays } from '../libs/obj_loader.ts';
 
 // import lighting
@@ -29,7 +29,7 @@ import { Light3D } from '../libs/light3d.ts';
 
 // Functions and arrays for the communication with the API
 import { agents, obstacles, initAgentsModel,
-         update, getAgents, getObstacles } from '../libs/api_connection.js';
+         update, getAgents, getObstacles, destinations, getDestinations} from '../libs/api_connection.js';
 
 // Define the shader code, using GLSL 3.00
 import vsPhongObjGLSL from '../assets/shaders/vs_phong_texture.glsl?raw';
@@ -148,11 +148,13 @@ class APIConnectionScene extends Scene {
         this.addObject('building', 'color', buildingArrays, randomColor());
 
         const carArrays = carLoader.loadObj(this.objStrings['car']);
-        fitToCell(carArrays, 2.0, 0.6);            // car about 0.6 of a cell
+        fitToCell(carArrays, 20.0, 0.6);            // car about 0.6 of a cell
         this.addObject('car', 'color', carArrays, randomColor());
         const white = twgl.createTexture(gl, { src: [255, 255, 255, 255], min: gl.NEAREST, mag: gl.NEAREST });
         this.textures['building'] = white;
         this.textures['car'] = white;
+
+        this.addObject('destination', 'color', cubeFaceColors(0.5), randomColor());
     }
 
     prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, meshName: string): void {
@@ -233,6 +235,7 @@ class APIConnectionScene extends Scene {
 
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
+        this.renderDestinations(viewProjectionMatrix, deltaTime);
 
         // Update the scene after the elapsed duration
         if (this.elapsed >= this.settings.updateDelay) {
@@ -253,6 +256,16 @@ class APIConnectionScene extends Scene {
             this.prepareObject(object, viewProjectionMatrix,'building');
         }
 
+    }
+
+    renderDestinations(
+        viewProjectionMatrix: Mat4,
+        deltaTime: number
+    ): void {
+        for (const object of destinations) {
+            this.prepareObject(object, viewProjectionMatrix,'destination');
+        }
+        
     }
 
     renderAgents(
@@ -297,6 +310,7 @@ async function main(): Promise<number> {
     // Get the agents and obstacles
     await getAgents(scene, 'car');
     await getObstacles(scene, 'building');
+    await getDestinations(scene, 'destination');
 
     scene.setupUI();
     scene.draw(0);

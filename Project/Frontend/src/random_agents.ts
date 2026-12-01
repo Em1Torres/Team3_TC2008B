@@ -28,8 +28,9 @@ import { ObjLoader, type ObjArrays } from '../libs/obj_loader.ts';
 import { Light3D } from '../libs/light3d.ts';
 
 // Functions and arrays for the communication with the API
-import { agents, obstacles, initAgentsModel,
-         update, getAgents, getObstacles, destinations, getDestinations} from '../libs/api_connection.js';
+import { agents, obstacles, destinations, trafficLights, initAgentsModel,
+         update, getAgents, getObstacles, getDestinations, getTrafficLights } 
+         from '../libs/api_connection.js';
 
 // Define the shader code, using GLSL 3.00
 import vsPhongObjGLSL from '../assets/shaders/vs_phong_texture.glsl?raw';
@@ -148,13 +149,15 @@ class APIConnectionScene extends Scene {
         this.addObject('building', 'color', buildingArrays, randomColor());
 
         const carArrays = carLoader.loadObj(this.objStrings['car']);
-        fitToCell(carArrays, 20.0, 0.6);            // car about 0.6 of a cell
+        fitToCell(carArrays, 2.0, 0.6);            // car about 0.6 of a cell
         this.addObject('car', 'color', carArrays, randomColor());
         const white = twgl.createTexture(gl, { src: [255, 255, 255, 255], min: gl.NEAREST, mag: gl.NEAREST });
         this.textures['building'] = white;
         this.textures['car'] = white;
 
         this.addObject('destination', 'color', cubeFaceColors(0.5), randomColor());
+        this.addObject('trafficLight', 'color', cubeFaceColors(0.5), randomColor());
+        // add the traffic light texture
     }
 
     prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, meshName: string): void {
@@ -194,7 +197,8 @@ class APIConnectionScene extends Scene {
             u_texture: this.textures[meshName],
             u_useTexture: textured ? 1.0 : 0.0,
             u_tint: object.color,
-            u_tintAmount: meshName === 'car' ? 0.5 : 0.0,
+            u_tintAmount: meshName == 'car' ? 0.5 : meshName == 'trafficLight' ? 1.0 : 0.0,
+            // Phong lighting parameters
             u_specularColor: [0.3, 0.3, 0.3, 1.0],
             u_shininess: meshName === 'car' ? 80.0 : 10.0,
         };
@@ -236,6 +240,8 @@ class APIConnectionScene extends Scene {
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
         this.renderDestinations(viewProjectionMatrix, deltaTime);
+        this.renderTrafficLights(viewProjectionMatrix, deltaTime);
+        //rende the traffic lights
 
         // Update the scene after the elapsed duration
         if (this.elapsed >= this.settings.updateDelay) {
@@ -278,6 +284,12 @@ class APIConnectionScene extends Scene {
 
     }
 
+    renderTrafficLights(viewProjectionMatrix: Mat4, deltaTime: number): void {
+        for (const object of trafficLights) {
+            this.prepareObject(object, viewProjectionMatrix, 'trafficLight');
+        }
+    }
+
     // Setup UI controls to transform the object
     setupUI() {
         const gui = new GUI();
@@ -311,6 +323,7 @@ async function main(): Promise<number> {
     await getAgents(scene, 'car');
     await getObstacles(scene, 'building');
     await getDestinations(scene, 'destination');
+    await getTrafficLights(scene, 'trafficLight');
 
     scene.setupUI();
     scene.draw(0);

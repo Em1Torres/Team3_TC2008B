@@ -171,7 +171,40 @@ def getDestinations():
             print(e)
             return jsonify({"message": "Error with destination positions"}), 500
 
+@app.route("/getTrafficLights", methods=["GET"])
+@cross_origin()
+def getTrafficLights():
+    global cityModel
 
+    if request.method == "GET":
+        try:
+            lightCells = cityModel.grid.all_cells.select(
+                lambda cell: any(isinstance(obj, Traffic_Light) for obj in cell.agents)
+            )
+
+            lights = [
+                (cell.coordinate, agent)
+                for cell in lightCells
+                for agent in cell.agents
+                if isinstance(agent, Traffic_Light)
+            ]
+
+            lightPositions = [
+                {
+                    "id": str(a.unique_id),
+                    "x": coordinate[0],
+                    "y": 1,
+                    "z": coordinate[1],
+                    "state": bool(a.state),
+                }
+                for (coordinate, a) in lights
+            ]
+
+            return jsonify({"positions": lightPositions})
+        except Exception as e:
+            print(e)
+            return jsonify({"message": "Error with traffic light positions"}), 500
+        
 if __name__ == "__main__":
     # Run the flask server in port 8585
     host = os.environ.get("FLASK_HOST", "localhost")

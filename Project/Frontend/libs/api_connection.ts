@@ -19,6 +19,10 @@ const agent_server_uri = "http://localhost:8585/";
 export const agents: Object3DProgram[] = [];
 export const obstacles: Object3DProgram[] = [];
 export const destinations: Object3DProgram[] = [];
+export const trafficLights: Object3DProgram[] = [];
+
+const GREEN: [number, number, number, number] = [0.0, 1.0, 0.0, 1.0];
+const RED:   [number, number, number, number] = [1.0, 0.0, 0.0, 1.0];
 
 // Define the data object to send to the server
 const initData = {
@@ -163,6 +167,31 @@ export async function getDestinations(scene: Scene, name: string){
     }
 }
 
+export async function getTrafficLights(scene: Scene, name: string) {
+    try {
+        let response = await fetch(agent_server_uri + "getTrafficLights");
+        if (response.ok) {
+            let result = await response.json();
+
+            for (const light of result.positions) {
+                const color = light.state ? GREEN : RED;
+                const existing = trafficLights.find((o) => o.id == light.id);
+
+                if (existing == undefined) {
+                    const newLight = scene.duplicateObject(name + light.id, name, color);
+                    newLight.id = light.id;
+                    newLight.setPosition(light.x, light.y, light.z);
+                    trafficLights.push(newLight);
+                } else {
+                    existing.color = color;
+                }
+            }
+        }
+    } catch (error) {
+        console.log(error);
+    }
+}
+
 /*
  * Updates the agent positions by sending a request to the agent server.
  */
@@ -178,8 +207,10 @@ export async function update(
         if (response.ok) {
             // Retrieve the updated agent positions
             await getAgents(scene, name);
+            await getTrafficLights(scene, 'trafficLight');
             // Log a message indicating that the agents have been updated
             //console.log("Updated agents");
+            
         }
 
     } catch (error) {

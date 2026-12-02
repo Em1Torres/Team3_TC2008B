@@ -66,12 +66,26 @@ class CityModel(Model):
                     elif col == "D":
                         agent = Destination(self, cell)
 
+        self.destinations = [
+            agent for agent in self.agents if isinstance(agent, Destination)
+        ]
+        
         for _ in range(self.num_agents):
             pos = self.random.choice(self.spawn_points)
-            Car(self, self.grid[pos])
+            destination = self.random.choice(self.destinations)
+            Car(self, self.grid[pos], destination)
 
-   
+    def _spawn_car(self):
+        if not self.spawn_points or not self.destinations:
+            return
+
+        pos = self.random.choice(self.spawn_points)
+        destination = self.random.choice(self.destinations)
+        Car(self, self.grid[pos], destination)
 
     def step(self):
         """Advance the model by one step."""
+        if self.steps > 0 and self.steps % 5 == 0:
+            self._spawn_car()
+
         self.agents.shuffle_do("step")

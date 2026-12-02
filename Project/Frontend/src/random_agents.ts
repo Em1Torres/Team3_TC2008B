@@ -16,7 +16,7 @@
 
 import * as twgl from 'twgl-base.js';
 import GUI from 'lil-gui';
-import { M4, V3, type Mat4, type Vec3 } from '../libs/3d-lib';
+import { M4, V3, type Mat4, type Vec3 } from '../libs/3d-lib.ts';
 import { Scene } from '../libs/scene_multi_shader.js';
 import { randomColor } from '../libs/color.ts';
 import { Object3DProgram } from '../libs/object3d_multi_shader.ts';
@@ -28,8 +28,8 @@ import { ObjLoader, type ObjArrays } from '../libs/obj_loader.ts';
 import { Light3D } from '../libs/light3d.ts';
 
 // Functions and arrays for the communication with the API
-import { agents, obstacles, destinations, trafficLights, initAgentsModel,
-         update, getAgents, getObstacles, getDestinations, getTrafficLights } 
+import { agents, obstacles, destinations, roads, trafficLights, initAgentsModel,
+         update, getAgents, getObstacles, getDestinations, getTrafficLights, getRoads } 
          from '../libs/api_connection.js';
 
 // Define the shader code, using GLSL 3.00
@@ -50,10 +50,14 @@ import fsPhongObjGLSL from '../assets/shaders/fs_phong_texture.glsl?raw';
 
 import buildingMtl from './../assets/objs/Building/triBuilding.mtl?raw';  // check the exact file name
 import carMtl from './../assets/objs/camaro/Chevrolet_Camaro_SS_Low.mtl?raw';
+import arrowMtl from './../assets/objs/destinations/destination.mtl?raw';
+import roadMtl from './../assets/objs/roads/roads.mtl?raw';
 
 
 import carString from './../assets/objs/camaro/Chevrolet_Camaro_SS_Low.obj?raw';
 import buildingString from './../assets/objs/Building/triBuilding.obj?raw';
+import arrowString from './../assets/objs/destinations/destination.obj?raw';
+import roadString from './../assets/objs/roads/roads.obj?raw';
 
 function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
     const p = arrays.a_position.data;
@@ -97,7 +101,8 @@ class APIConnectionScene extends Scene {
     objStrings = {
         'car': carString,
         'building': buildingString,
-        
+        'arrow': arrowString,
+        'road': roadString
     };
 
     // Duration of the animation in milliseconds
@@ -139,11 +144,14 @@ class APIConnectionScene extends Scene {
         // Set objs
         const buildingLoader = new ObjLoader();
         const carLoader = new ObjLoader();
-
+        const arrowLoader = new ObjLoader();
+        const roadLoader = new ObjLoader();
         
         buildingLoader.loadMtl(buildingMtl);
         carLoader.loadMtl(carMtl);
-                
+        arrowLoader.loadMtl(arrowMtl);
+        roadLoader.loadMtl(roadMtl);
+
         const buildingArrays = buildingLoader.loadObj(this.objStrings['building']);
         fitToCell(buildingArrays, 1.0, 0.95);      // fills about one cell
         this.addObject('building', 'color', buildingArrays, randomColor());
@@ -151,26 +159,50 @@ class APIConnectionScene extends Scene {
         const carArrays = carLoader.loadObj(this.objStrings['car']);
         fitToCell(carArrays, 2.0, 0.6);            // car about 0.6 of a cell
         this.addObject('car', 'color', carArrays, randomColor());
+
+        const arrowArrays = arrowLoader.loadObj(this.objStrings['arrow']);
+        fitToCell(arrowArrays, 0.60, 1);          // arrow about 0.9 of a cell
+        this.addObject('destination', 'color', arrowArrays, randomColor());
+
+        const roadArrays = roadLoader.loadObj(this.objStrings['road']);
+        fitToCell(roadArrays, 1.0, 1);          // road about 1 of a cell
+        this.addObject('road', 'color', roadArrays, randomColor());
+
         const white = twgl.createTexture(gl, { src: [255, 255, 255, 255], min: gl.NEAREST, mag: gl.NEAREST });
         this.textures['building'] = white;
         this.textures['car'] = white;
+        this.textures['arrow'] = white;
+        this.textures['road'] = white;
 
-        this.addObject('destination', 'color', cubeFaceColors(0.5), randomColor());
+        // this.addObject('destination', 'color', cubeFaceColors(0.5), randomColor());
         this.addObject('trafficLight', 'color', cubeFaceColors(0.5), randomColor());
         // add the traffic light texture
     }
 
-    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, meshName: string): void {
+    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, meshName: string, direction?: string): void {
         // Get the WebGL context and program info
 
         // Prepare the vector for translation and scale
         const v3_tra: Vec3 = object.posArray;
         const v3_sca: Vec3 = object.scaArray;
 
+        // if (meshName === 'building') {
+        //     V3.scale(v3_sca, 0.075, v3_sca);
+        //     let v = new Float32Array([0, 2.5, 0]);
+        //     V3.subtract(v3_tra, v, v3_tra);
+        // }
+
         // Create the individual transform matrices
         const scaMat: Mat4 = M4.scale(v3_sca);
         const rotXMat: Mat4 = M4.rotationX(object.transforms.rr.x);
-        const rotYMat: Mat4 = M4.rotationY(object.transforms.rr.y);
+        let rotYMat: Mat4 = M4.rotationY(object.transforms.rr.y);;
+        if (direction) {
+            if (direction == "Up" || direction == "Down") {
+                let angleDeg: number = 90;
+                let angleRad: number = angleDeg * (Math.PI / 180);
+                rotYMat= M4.rotationY(object.transforms.rr.y+angleRad);
+            }
+        }
         const rotZMat: Mat4 = M4.rotationZ(object.transforms.rr.z);
         const traMat: Mat4 = M4.translation(v3_tra);
 
@@ -241,6 +273,7 @@ class APIConnectionScene extends Scene {
         this.renderAgents(viewProjectionMatrix, deltaTime);
         this.renderDestinations(viewProjectionMatrix, deltaTime);
         this.renderTrafficLights(viewProjectionMatrix, deltaTime);
+        this.renderRoads(viewProjectionMatrix, deltaTime);
         //rende the traffic lights
 
         // Update the scene after the elapsed duration
@@ -254,30 +287,21 @@ class APIConnectionScene extends Scene {
         return 0;
     }
 
-    renderObstacles(
-        viewProjectionMatrix: Mat4,
-        deltaTime: number
-    ): void {
+    renderObstacles(viewProjectionMatrix: Mat4,deltaTime: number): void {
         for (const object of obstacles) {
             this.prepareObject(object, viewProjectionMatrix,'building');
         }
 
     }
 
-    renderDestinations(
-        viewProjectionMatrix: Mat4,
-        deltaTime: number
-    ): void {
+    renderDestinations(viewProjectionMatrix: Mat4,deltaTime: number): void {
         for (const object of destinations) {
             this.prepareObject(object, viewProjectionMatrix,'destination');
         }
         
     }
 
-    renderAgents(
-        viewProjectionMatrix: Mat4,
-        deltaTime: number
-    ): void {
+    renderAgents(viewProjectionMatrix: Mat4,deltaTime: number): void {
         for (const object of agents) {
             this.prepareObject(object, viewProjectionMatrix,'car');
         }
@@ -287,6 +311,11 @@ class APIConnectionScene extends Scene {
     renderTrafficLights(viewProjectionMatrix: Mat4, deltaTime: number): void {
         for (const object of trafficLights) {
             this.prepareObject(object, viewProjectionMatrix, 'trafficLight');
+        }
+    }
+    renderRoads(viewProjectionMatrix: Mat4, deltaTime: number): void {
+        for (const object of roads) {
+            this.prepareObject(object[0], viewProjectionMatrix, 'road', object[1]);
         }
     }
 
@@ -324,7 +353,7 @@ async function main(): Promise<number> {
     await getObstacles(scene, 'building');
     await getDestinations(scene, 'destination');
     await getTrafficLights(scene, 'trafficLight');
-
+    await getRoads(scene, 'road');
     scene.setupUI();
     scene.draw(0);
 

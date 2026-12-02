@@ -19,6 +19,7 @@ const agent_server_uri = "http://localhost:8585/";
 export const agents: Object3DProgram[] = [];
 export const obstacles: Object3DProgram[] = [];
 export const destinations: Object3DProgram[] = [];
+export const roads: Object3DProgram[][] = [];
 export const trafficLights: Object3DProgram[] = [];
 
 const GREEN: [number, number, number, number] = [0.0, 1.0, 0.0, 1.0];
@@ -185,6 +186,24 @@ export async function getTrafficLights(scene: Scene, name: string) {
                 } else {
                     existing.color = color;
                 }
+            }
+        }
+    } catch (error) {
+        console.log(error);
+    }
+}
+
+export async function getRoads(scene: Scene, name: string) {
+    try {
+        let response = await fetch(agent_server_uri + "getRoads");
+        if (response.ok) {
+            let result = await response.json();
+
+            for (const road of result.positions) {
+                const newRoad = scene.duplicateObject(name + road.id, name, randomColor());
+                newRoad.id = road.id;
+                newRoad.setPosition(road.x, road.y, road.z);
+                roads.push([newRoad,road.direction]);
             }
         }
     } catch (error) {

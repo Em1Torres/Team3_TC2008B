@@ -144,6 +144,9 @@ class Road(FixedAgent):
     def step(self):
         pass
 
+    def get_direction(self):
+        return self.direction
+
 def validMovement(car_direction, road_direction):
     if car_direction == "Up" and road_direction == "Down":
         return False

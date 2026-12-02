@@ -26,7 +26,7 @@ const RED:   [number, number, number, number] = [1.0, 0.0, 0.0, 1.0];
 
 // Define the data object to send to the server
 const initData = {
-    NAgents: 4,
+    NAgents: 1,
     width: 5,
     height: 5
 };
@@ -67,51 +67,36 @@ export async function getAgents(
     name: string,
 ) {
     try {
-        // Send a GET request to the agent server to retrieve the agent positions
         let response = await fetch(agent_server_uri + "getAgents");
 
-        // Check if the response was successful
         if (response.ok) {
-            // Parse the response as JSON
             let result = await response.json();
+            
+            const activeIds = new Set(result.positions.map((a: { id: string }) => a.id));
 
-            // Log the agent positions
-            //console.log("getAgents positions: ", result.positions)
+            for (let i = agents.length - 1; i >= 0; i--) {
+                if (!activeIds.has(agents[i].id)) {
+                    agents[i].setPosition(0, -100, 0);
+                    agents.splice(i, 1);
+                }
+            }
 
-            // Check if the agents array is empty
-            if (agents.length == 0) {
-                // Create new agents and add them to the agents array
-                for (const agent of result.positions) {
+            for (const agent of result.positions) {
+                const current_agent = agents.find((object3d) => object3d.id == agent.id);
+
+                if (current_agent != undefined) {
+                    current_agent.oldPosArray = current_agent.posArray;
+                    current_agent.setPosition(agent.x, agent.y, agent.z);
+                } else {
                     const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
                     newAgent.id = agent.id;
                     newAgent.setPosition(agent.x, agent.y, agent.z);
-                    // Store the initial position
                     newAgent['oldPosArray'] = newAgent.posArray;
                     agents.push(newAgent);
                 }
-                // Log the agents array
-                //console.log("Agents:", agents);
-
-            } else {
-                // Update the positions of existing agents
-                for (const agent of result.positions) {
-                    const current_agent = agents.find((object3d) => object3d.id == agent.id);
-
-                    // Check if the agent exists in the agents array
-                    if(current_agent != undefined){
-                        // Update the agent's position
-                        current_agent.oldPosArray = current_agent.posArray;
-                        current_agent.setPosition(agent.x, agent.y, agent.z);
-                    }
-
-                    //console.log("OLD: ", current_agent.oldPosArray,
-                    //            " NEW: ", current_agent.posArray);
-                }
             }
         }
-
     } catch (error) {
-        // Log any errors that occur during the request
         console.log(error);
     }
 }

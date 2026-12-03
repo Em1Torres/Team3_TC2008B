@@ -28,7 +28,7 @@ import { ObjLoader, type ObjArrays } from '../libs/obj_loader.ts';
 import { Light3D } from '../libs/light3d.ts';
 
 // Functions and arrays for the communication with the API
-import { agents, obstacles, destinations, roads, trafficLights, initAgentsModel,
+import { agentClock, agents, obstacles, destinations, roads, trafficLights, initAgentsModel,
          update, getAgents, getObstacles, getDestinations, getTrafficLights, getRoads } 
          from '../libs/api_connection.js';
 
@@ -114,6 +114,7 @@ class APIConnectionScene extends Scene {
     object: Object3DProgram;
     elapsed: number = 0;
     textures: Record<string, WebGLTexture> = {};
+    updating: boolean = false;
 
     constructor(gl: WebGL2RenderingContext) {
         super(gl, {
@@ -192,14 +193,13 @@ class APIConnectionScene extends Scene {
 
         
         let v3_tra: Vec3;
-        // if(time){
-        //     v3_tra = V3.add(V3.scale(V3.subtract(object.posArray, object.oldPosArray), time), object.oldPosArray);  // Suposedly method to make cars move smootly
-        // }
-            
-        // else{
-        //     v3_tra= object.posArray;
-        // }
-        v3_tra= object.posArray;
+        if(time !== undefined){
+            v3_tra = V3.add(V3.scale(V3.subtract(object.posArray, object.oldPosArray), time), object.oldPosArray);  // Suposedly method to make cars move smootly
+        }    
+        else{
+            v3_tra= object.posArray;
+        }
+        // v3_tra= object.posArray;
         const v3_sca: Vec3 = object.scaArray;
 
         // if (meshName === 'building') {
@@ -270,7 +270,7 @@ class APIConnectionScene extends Scene {
             u_texture: this.textures[meshName],
             u_useTexture: textured ? 1.0 : 0.0,
             u_tint: object.color,
-            u_tintAmount: meshName == 'car' ? 0.5 : 'trafficLight' == meshName ? 1.0 : 0.0,  // 0.5 for car to show some color, 0.0 for others
+           u_tintAmount: meshName === 'car' ? 0.5 : meshName === 'trafficLight' ? 1.0 : meshName === 'building' ? 0.4 : 0.0,
             // Phong lighting parameters
             u_specularColor: [0.3, 0.3, 0.3, 1.0],
             u_shininess: meshName === 'car' ? 80.0 : 10.0,
@@ -318,11 +318,10 @@ class APIConnectionScene extends Scene {
         //rende the traffic lights
 
         // Update the scene after the elapsed duration
-        if (this.elapsed >= this.settings.updateDelay) {
-            this.elapsed = 0;
+        if (!this.updating && performance.now() - agentClock.last >= this.settings.updateDelay) {
+            this.updating = true;
             await update(this, 'car');
-        } else {
-            this.elapsed += deltaTime;
+            this.updating = false;
         }
 
         return 0;
@@ -343,8 +342,10 @@ class APIConnectionScene extends Scene {
     }
 
     renderAgents(viewProjectionMatrix: Mat4,deltaTime: number): void {
+        let time = Math.min((performance.now() - agentClock.last) / this.settings.updateDelay, 1);
         for (const object of agents) {
-            this.prepareObject(object[0], viewProjectionMatrix,'car', object[1], deltaTime);
+            
+            this.prepareObject(object[0], viewProjectionMatrix,'car', object[1], time);
         }
 
     }

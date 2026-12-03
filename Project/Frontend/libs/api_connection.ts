@@ -22,6 +22,9 @@ export const destinations: Object3DProgram[] = [];
 export const roads: Object3DProgram[][] = [];
 export const trafficLights: Object3DProgram[][] = [];
 
+// Define a clock to track the last time the agent positions were updated
+export const agentClock = { last: performance.now() };
+
 const GREEN: [number, number, number, number] = [0.0, 1.0, 0.0, 1.0];
 const RED:   [number, number, number, number] = [1.0, 0.0, 0.0, 1.0];
 
@@ -109,6 +112,7 @@ export async function getAgents(
                     agents.push([newAgent, agent.direction]);
                 }
             }
+            agentClock.last = performance.now();
         }
     } catch (error) {
         console.log(error);

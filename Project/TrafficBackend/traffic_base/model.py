@@ -22,6 +22,11 @@ class CityModel(Model):
         # Load the map dictionary. The dictionary maps the characters in the map file to the corresponding agent.
         dataDictionary = json.load(open("city_files/mapDictionary.json"))
 
+        self.cars_generated = 0      
+        self.cars_arrived = 0        
+        self.idle_steps = 0           
+        self.max_idle_steps = 20
+
         self.num_agents = N
         print(f"Model parameters: {self.num_agents}")
         self.spawn_points = []
@@ -81,6 +86,9 @@ class CityModel(Model):
             destination = self.random.choice(self.destinations)
             Car(self, self.grid[pos], destination)
 
+    def cars_on_screen(self):
+        return sum(1 for a in self.agents if isinstance(a, Car))
+
     def _spawn_car(self):
         for spawn_point in self.spawn_points:
                 pos = spawn_point
@@ -93,4 +101,17 @@ class CityModel(Model):
         if self.steps > 0 and self.steps % number_steps == 0:
             self._spawn_car()
 
+        arrived_before = self.cars_arrived
         self.agents.shuffle_do("step")
+
+        cars = [a for a in self.agents if isinstance(a, Car)]
+        progress = self.cars_arrived > arrived_before or any(c.moved for c in cars)
+
+        if cars and not progress:
+            self.idle_steps += 1
+        else:
+            self.idle_steps = 0
+
+        if self.idle_steps >= self.max_idle_steps:
+            print(f"Simulation stopped: no movement for {self.idle_steps} steps.")
+            self.running = False

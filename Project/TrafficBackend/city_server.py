@@ -129,8 +129,9 @@ def updateModel():
     if request.method == "GET":
         try:
             # Update the model and return a message to WebGL saying that the model was updated successfully
-            cityModel.step()
-            currentStep += 1
+            if cityModel.running:
+                cityModel.step()
+                currentStep += 1
             return jsonify(
                 {
                     "message": f"Model updated to step {currentStep}.",
@@ -241,7 +242,21 @@ def getRoads():
             print(e)
             return jsonify({"message": "Error with road positions"}), 500
 
-
+@app.route("/getStats", methods=["GET"])
+@cross_origin()
+def getStats():
+    global cityModel
+    try:
+        return jsonify({
+            "carsGenerated": cityModel.cars_generated,
+            "carsArrived": cityModel.cars_arrived,
+            "carsOnScreen": cityModel.cars_on_screen(),
+            "running": cityModel.running,
+        })
+    except Exception as e:
+        print(e)
+        return jsonify({"message": "Error with stats"}), 500
+    
 if __name__ == "__main__":
     # Run the flask server in port 8585
     host = os.environ.get("FLASK_HOST", "localhost")

@@ -32,7 +32,17 @@ const initData = {
     height: 5
 };
 
+export const stats = {
+    generated: 0,
+    arrived: 0,
+    onScreen: 0,
+    running: true,
+};
 
+function setText(id: string, value: string | number) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(value);
+}
 /* FUNCTIONS FOR THE INTERACTION WITH THE MESA SERVER */
 
 /*
@@ -52,6 +62,8 @@ export async function initAgentsModel() {
             // Parse the response as JSON and log the message
             let result = await response.json();
             console.log(result.message);
+            stats.running = true;
+            await getStats();
         }
 
     } catch (error) {
@@ -197,29 +209,44 @@ export async function getRoads(scene: Scene, name: string) {
     }
 }
 
+export async function getStats() {
+    try {
+        const response = await fetch(agent_server_uri + "getStats");
+        if (response.ok) {
+            const result = await response.json();
+            stats.generated = result.carsGenerated;
+            stats.arrived = result.carsArrived;
+            stats.onScreen = result.carsOnScreen;
+            stats.running = result.running;
+
+            setText("stat-generated", stats.generated);
+            setText("stat-arrived", stats.arrived);
+            setText("stat-onscreen", stats.onScreen);
+            setText("stat-status", stats.running ? "" : "Simulation stopped (no car can move)");
+        }
+    } catch (error) {
+        console.log(error);
+    }
+}
+
 /*
  * Updates the agent positions by sending a request to the agent server.
  */
 export async function update(
-    scene: Scene,
-    name: string,
-) {
+    scene: Scene, 
+    name: string) 
+    {
+    if (!stats.running) return;   // simulation has shut down
+
     try {
-        // Send a request to the agent server to update the agent positions
         let response = await fetch(agent_server_uri + "update");
 
-        // Check if the response was successful
         if (response.ok) {
-            // Retrieve the updated agent positions
             await getAgents(scene, name);
             await getTrafficLights(scene, 'trafficLight');
-            // Log a message indicating that the agents have been updated
-            //console.log("Updated agents");
-            
+            await getStats();
         }
-
     } catch (error) {
-        // Log any errors that occur during the request
         console.log(error);
     }
 }

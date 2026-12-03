@@ -13,6 +13,8 @@ class Car(CellAgent):
         self.direction = None
         self.destination = destination
         self.path = []
+        self.moved = False
+        self.model.cars_generated += 1
 
     def _manhattan(self, a_coord, b_coord):
         return abs(a_coord[0] - b_coord[0]) + abs(a_coord[1] - b_coord[1])
@@ -133,6 +135,7 @@ class Car(CellAgent):
         )
 
     def _destroy(self):
+        self.model.cars_arrived += 1
         self.cell = None
         self.remove()
 
@@ -154,9 +157,11 @@ class Car(CellAgent):
             self.direction = direction
             self.steps_taken += 1
             self.path.pop(0)
+            self.moved = True
 
     def step(self):
         """Determines the new direction it will take, and then moves."""
+        self.moved = False  
         self.move()
 
 

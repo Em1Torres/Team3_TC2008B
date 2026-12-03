@@ -16,11 +16,11 @@ import { Scene } from '../libs/scene_multi_shader.js';
 const agent_server_uri = "http://localhost:8585/";
 
 // Initialize arrays to store agents and obstacles
-export const agents: Object3DProgram[] = [];
+export const agents: Object3DProgram[][] = [];
 export const obstacles: Object3DProgram[] = [];
 export const destinations: Object3DProgram[] = [];
 export const roads: Object3DProgram[][] = [];
-export const trafficLights: Object3DProgram[] = [];
+export const trafficLights: Object3DProgram[][] = [];
 
 const GREEN: [number, number, number, number] = [0.0, 1.0, 0.0, 1.0];
 const RED:   [number, number, number, number] = [1.0, 0.0, 0.0, 1.0];
@@ -76,25 +76,25 @@ export async function getAgents(
             const activeIds = new Set(result.positions.map((a: { id: string }) => a.id));
 
             for (let i = agents.length - 1; i >= 0; i--) {
-                if (!activeIds.has(agents[i].id)) {
-                    agents[i].setPosition(0, -100, 0);
+                if (!activeIds.has(agents[i][0].id)) {
+                    agents[i][0].setPosition(0, -100, 0);
                     agents.splice(i, 1);
                 }
             }
 
             for (const agent of result.positions) {
-                const current_agent = agents.find((object3d) => object3d.id == agent.id);
+                const current_agent = agents.find((object3d) => object3d[0].id == agent.id);
 
                 if (current_agent != undefined) {
-                    current_agent.oldPosArray = current_agent.posArray;
-                    current_agent.setPosition(agent.x, agent.y, agent.z);
-                    current_agent.direction = agent.direction;
+                    current_agent[0].oldPosArray = current_agent[0].posArray;
+                    current_agent[0].setPosition(agent.x, agent.y, agent.z);
+                    current_agent[1] = agent.direction;
                 } else {
                     const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
                     newAgent.id = agent.id;
                     newAgent.setPosition(agent.x, agent.y, agent.z);
                     newAgent['oldPosArray'] = newAgent.posArray;
-                    agents.push(newAgent);
+                    agents.push([newAgent, agent.direction]);
                 }
             }
         }
@@ -162,15 +162,15 @@ export async function getTrafficLights(scene: Scene, name: string) {
 
             for (const light of result.positions) {
                 const color = light.state ? GREEN : RED;
-                const existing = trafficLights.find((o) => o.id == light.id);
+                const existing = trafficLights.find((o) => o[0].id == light.id);
 
                 if (existing == undefined) {
                     const newLight = scene.duplicateObject(name + light.id, name, color);
                     newLight.id = light.id;
                     newLight.setPosition(light.x, light.y, light.z);
-                    trafficLights.push(newLight);
+                    trafficLights.push([newLight, light.direction]);
                 } else {
-                    existing.color = color;
+                    existing[0].color = color;
                 }
             }
         }

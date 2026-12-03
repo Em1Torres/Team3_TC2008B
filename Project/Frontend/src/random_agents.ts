@@ -49,17 +49,17 @@ import fsPhongObjGLSL from '../assets/shaders/fs_phong_texture.glsl?raw';
 // import sphereSmoothString from '../assets/models/sphere_smooth.obj?raw';
 
 import buildingMtl from './../assets/objs/Building/triBuilding.mtl?raw';  // check the exact file name
-import carMtl from './../assets/objs/camaro/Chevrolet_Camaro_SS_Low.mtl?raw';
+import carMtl from './../assets/objs//car/CarTri.mtl?raw';
 import arrowMtl from './../assets/objs/destinations/destination.mtl?raw';
 import roadMtl from './../assets/objs/roads/roads.mtl?raw';
-import trafficLightMtl from './../assets/objs/trafficLights/traffic_light.mtl?raw';
+import trafficLightMtl from './../assets/objs/trafficLights/Traffic_light.mtl?raw';
 
 
-import carString from './../assets/objs/camaro/Chevrolet_Camaro_SS_Low.obj?raw';
+import carString from './../assets/objs/car/CarTri.obj?raw';
 import buildingString from './../assets/objs/Building/triBuilding.obj?raw';
 import arrowString from './../assets/objs/destinations/destination.obj?raw';
 import roadString from './../assets/objs/roads/roads.obj?raw';
-import trafficLightString from './../assets/objs/trafficLights/traffic_light.obj?raw';
+import trafficLightString from './../assets/objs/trafficLights/Traffic_light.obj?raw';
 
 function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
     const p = arrays.a_position.data;
@@ -185,11 +185,21 @@ class APIConnectionScene extends Scene {
 
     }
 
-    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, meshName: string, direction?: string): void {
+    prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, meshName: string, direction?: string, time?: number): void {
         // Get the WebGL context and program info
 
         // Prepare the vector for translation and scale
-        const v3_tra: Vec3 = object.posArray;
+
+        
+        let v3_tra: Vec3;
+        // if(time){
+        //     v3_tra = V3.add(V3.scale(V3.subtract(object.posArray, object.oldPosArray), time), object.oldPosArray);  // Suposedly method to make cars move smootly
+        // }
+            
+        // else{
+        //     v3_tra= object.posArray;
+        // }
+        v3_tra= object.posArray;
         const v3_sca: Vec3 = object.scaArray;
 
         // if (meshName === 'building') {
@@ -202,8 +212,33 @@ class APIConnectionScene extends Scene {
         const scaMat: Mat4 = M4.scale(v3_sca);
         const rotXMat: Mat4 = M4.rotationX(object.transforms.rr.x);
         let rotYMat: Mat4 = M4.rotationY(object.transforms.rr.y);;
-        if (direction) {
-            if (direction == "Up" || direction == "Down") {
+        
+        if (meshName === "road"){
+            if (direction && direction == "Up" || direction == "Down") {
+                let angleDeg: number = 90;
+                let angleRad: number = angleDeg * (Math.PI / 180);
+                rotYMat= M4.rotationY(object.transforms.rr.y+angleRad);
+            }
+        }
+        else if (meshName === "trafficLight"){
+            if (direction && direction == "vertical") {
+                let angleDeg: number = 180;
+                let angleRad: number = angleDeg * (Math.PI / 180);
+                rotYMat= M4.rotationY(object.transforms.rr.y+angleRad);
+            }
+        }
+        else if (meshName === "car"){
+            if (direction && direction == "Down") {
+                let angleDeg: number = 180;
+                let angleRad: number = angleDeg * (Math.PI / 180);
+                rotYMat= M4.rotationY(object.transforms.rr.y+angleRad);
+            }
+            else if (direction && direction == "Left") {
+                let angleDeg: number = 270;
+                let angleRad: number = angleDeg * (Math.PI / 180);
+                rotYMat= M4.rotationY(object.transforms.rr.y+angleRad);
+            }
+            else if (direction && direction == "Right") {
                 let angleDeg: number = 90;
                 let angleRad: number = angleDeg * (Math.PI / 180);
                 rotYMat= M4.rotationY(object.transforms.rr.y+angleRad);
@@ -309,14 +344,14 @@ class APIConnectionScene extends Scene {
 
     renderAgents(viewProjectionMatrix: Mat4,deltaTime: number): void {
         for (const object of agents) {
-            this.prepareObject(object, viewProjectionMatrix,'car');
+            this.prepareObject(object[0], viewProjectionMatrix,'car', object[1], deltaTime);
         }
 
     }
 
     renderTrafficLights(viewProjectionMatrix: Mat4, deltaTime: number): void {
         for (const object of trafficLights) {
-            this.prepareObject(object, viewProjectionMatrix, 'trafficLight');
+            this.prepareObject(object[0], viewProjectionMatrix, 'trafficLight', object[1]);
         }
     }
     renderRoads(viewProjectionMatrix: Mat4, deltaTime: number): void {

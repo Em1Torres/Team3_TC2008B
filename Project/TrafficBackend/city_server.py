@@ -196,6 +196,7 @@ def getTrafficLights():
                     "y": 1,
                     "z": coordinate[1],
                     "state": bool(a.state),
+                    "direction": a.direction
                 }
                 for (coordinate, a) in lights
             ]

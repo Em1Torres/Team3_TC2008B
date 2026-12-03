@@ -9,7 +9,7 @@
 'use strict';
 
 import * as twgl from 'twgl-base.js';
-import { V3 } from '../libs/3d-lib.js';
+import { V3 , type Vec3} from '../libs/3d-lib.js';
 import { type Color } from '../libs/color.js';
 import { ObjectTransforms } from '../libs/vecXYZ.js';
 
@@ -60,7 +60,7 @@ export class Object3DProgram {
     readonly template: GeometryTemplate;
     // Previous position, used to animate using interpolation
     id: string = 'none';
-    oldPosArray: V3 = V3.create(0, 0, 0);
+    oldPosArray: Vec3 = V3.create(0, 0, 0);
     direction: string = 'none';
 
     constructor(

@@ -88,6 +88,7 @@ export async function getAgents(
                 if (current_agent != undefined) {
                     current_agent.oldPosArray = current_agent.posArray;
                     current_agent.setPosition(agent.x, agent.y, agent.z);
+                    current_agent.direction = agent.direction;
                 } else {
                     const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
                     newAgent.id = agent.id;

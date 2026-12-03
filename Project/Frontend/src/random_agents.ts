@@ -52,12 +52,14 @@ import buildingMtl from './../assets/objs/Building/triBuilding.mtl?raw';  // che
 import carMtl from './../assets/objs/camaro/Chevrolet_Camaro_SS_Low.mtl?raw';
 import arrowMtl from './../assets/objs/destinations/destination.mtl?raw';
 import roadMtl from './../assets/objs/roads/roads.mtl?raw';
+import trafficLightMtl from './../assets/objs/trafficLights/traffic_light.mtl?raw';
 
 
 import carString from './../assets/objs/camaro/Chevrolet_Camaro_SS_Low.obj?raw';
 import buildingString from './../assets/objs/Building/triBuilding.obj?raw';
 import arrowString from './../assets/objs/destinations/destination.obj?raw';
 import roadString from './../assets/objs/roads/roads.obj?raw';
+import trafficLightString from './../assets/objs/trafficLights/traffic_light.obj?raw';
 
 function fitToCell(arrays: ObjArrays, size = 1.0, margin = 0.9): number {
     const p = arrays.a_position.data;
@@ -102,7 +104,8 @@ class APIConnectionScene extends Scene {
         'car': carString,
         'building': buildingString,
         'arrow': arrowString,
-        'road': roadString
+        'road': roadString,
+        'trafficLight': trafficLightString,
     };
 
     // Duration of the animation in milliseconds
@@ -146,11 +149,12 @@ class APIConnectionScene extends Scene {
         const carLoader = new ObjLoader();
         const arrowLoader = new ObjLoader();
         const roadLoader = new ObjLoader();
-        
+        const trafficLightLoader = new ObjLoader();
         buildingLoader.loadMtl(buildingMtl);
         carLoader.loadMtl(carMtl);
         arrowLoader.loadMtl(arrowMtl);
         roadLoader.loadMtl(roadMtl);
+        trafficLightLoader.loadMtl(trafficLightMtl);
 
         const buildingArrays = buildingLoader.loadObj(this.objStrings['building']);
         fitToCell(buildingArrays, 1.0, 0.95);      // fills about one cell
@@ -168,15 +172,17 @@ class APIConnectionScene extends Scene {
         fitToCell(roadArrays, 1.0, 1);          // road about 1 of a cell
         this.addObject('road', 'color', roadArrays, randomColor());
 
+        const trafficLightArrays = trafficLightLoader.loadObj(this.objStrings['trafficLight']);
+        fitToCell(trafficLightArrays, 0.5, 1);
+        this.addObject('trafficLight', 'color', trafficLightArrays, randomColor());
+        
         const white = twgl.createTexture(gl, { src: [255, 255, 255, 255], min: gl.NEAREST, mag: gl.NEAREST });
         this.textures['building'] = white;
         this.textures['car'] = white;
         this.textures['arrow'] = white;
         this.textures['road'] = white;
+        this.textures['trafficLight'] = white;
 
-        // this.addObject('destination', 'color', cubeFaceColors(0.5), randomColor());
-        this.addObject('trafficLight', 'color', cubeFaceColors(0.5), randomColor());
-        // add the traffic light texture
     }
 
     prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4, meshName: string, direction?: string): void {
@@ -229,7 +235,7 @@ class APIConnectionScene extends Scene {
             u_texture: this.textures[meshName],
             u_useTexture: textured ? 1.0 : 0.0,
             u_tint: object.color,
-            u_tintAmount: meshName == 'car' ? 0.5 : meshName == 'trafficLight' ? 1.0 : 0.0,
+            u_tintAmount: meshName == 'car' ? 0.5 : 'trafficLight' == meshName ? 1.0 : 0.0,  // 0.5 for car to show some color, 0.0 for others
             // Phong lighting parameters
             u_specularColor: [0.3, 0.3, 0.3, 1.0],
             u_shininess: meshName === 'car' ? 80.0 : 10.0,

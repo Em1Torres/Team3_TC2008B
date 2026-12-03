@@ -61,6 +61,7 @@ export class Object3DProgram {
     // Previous position, used to animate using interpolation
     id: string = 'none';
     oldPosArray: V3 = V3.create(0, 0, 0);
+    direction: string = 'none';
 
     constructor(
         gl: WebGL2RenderingContext,

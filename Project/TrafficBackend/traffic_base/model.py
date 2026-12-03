@@ -4,6 +4,7 @@ from mesa.discrete_space import OrthogonalMooreGrid
 from .agent import *
 import json
 
+number_steps = 10
 
 class CityModel(Model):
     """
@@ -59,6 +60,10 @@ class CityModel(Model):
                             int(dataDictionary[col]),
                         )
                         self.traffic_lights.append(agent)
+                        if col == "S":
+                            agent = Road(self, cell, dataDictionary[col])
+                        elif col == "s":
+                            agent = Road(self, cell, dataDictionary[col])
 
                     elif col == "#":
                         agent = Obstacle(self, cell)
@@ -76,16 +81,15 @@ class CityModel(Model):
             Car(self, self.grid[pos], destination)
 
     def _spawn_car(self):
-        if not self.spawn_points or not self.destinations:
-            return
-
-        pos = self.random.choice(self.spawn_points)
-        destination = self.random.choice(self.destinations)
-        Car(self, self.grid[pos], destination)
-
+        for spawn_point in self.spawn_points:
+                pos = spawn_point
+                destination = self.random.choice(self.destinations)
+                Car(self, self.grid[pos], destination)
+    
+        
     def step(self):
         """Advance the model by one step."""
-        if self.steps > 0 and self.steps % 5 == 0:
+        if self.steps > 0 and self.steps % number_steps == 0:
             self._spawn_car()
 
         self.agents.shuffle_do("step")

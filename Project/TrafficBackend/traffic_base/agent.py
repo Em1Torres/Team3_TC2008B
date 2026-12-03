@@ -166,31 +166,14 @@ class Car(CellAgent):
 
 
 class Traffic_Light(FixedAgent):
-    """
-    Traffic light. Where the traffic lights are in the grid.
-    """
-    def __init__(self, model, cell, state = False, timeToChange = 10,direction = "horizontal"):
-        """
-        Creates a new Traffic light.
-        Args:
-            model: Model reference for the agent
-            cell: The initial position of the agent
-            state: Whether the traffic light is green or red
-            timeToChange: After how many step should the traffic light change color
-            direction: The direction of the traffic light
-        """
+    def __init__(self, model, cell, state=False, direction="horizontal"):
         super().__init__(model)
         self.cell = cell
         self.state = state
-        self.timeToChange = timeToChange
         self.direction = direction
 
     def step(self):
-        """ 
-        To change the state (green or red) of the traffic light in case you consider the time to change of each traffic light.
-        """
-        if self.model.steps % self.timeToChange == 0:
-            self.state = not self.state
+        self.state = not self.state
 
 class Destination(FixedAgent):
     """

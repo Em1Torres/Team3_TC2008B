@@ -4,7 +4,8 @@ from mesa.discrete_space import OrthogonalMooreGrid
 from .agent import *
 import json
 
-number_steps = 10
+number_steps = 2
+green_time = 10
 
 class CityModel(Model):
     """
@@ -62,7 +63,6 @@ class CityModel(Model):
                             self,
                             cell,
                             False if col == "S" else True,
-                            int(dataDictionary[col]),
                             'vertical' if col == "S" else 'horizontal'
                         )
                         self.traffic_lights.append(agent)
@@ -98,12 +98,22 @@ class CityModel(Model):
         
     def step(self):
         """Advance the model by one step."""
+        # 1) Flip all the lights together, before any car moves
+        if self.steps % green_time == 0:
+            for light in self.traffic_lights:
+                light.step()
+
+        # 2) Spawn new cars
         if self.steps > 0 and self.steps % number_steps == 0:
             self._spawn_car()
 
+        # 3) Move only the cars (this is the line that changed)
         arrived_before = self.cars_arrived
-        self.agents.shuffle_do("step")
+        cars = self.agents_by_type.get(Car)
+        if cars:
+            cars.shuffle_do("step")
 
+        # 4) Check whether the traffic is stuck
         cars = [a for a in self.agents if isinstance(a, Car)]
         progress = self.cars_arrived > arrived_before or any(c.moved for c in cars)
 

@@ -2,9 +2,6 @@ from mesa.discrete_space import CellAgent, FixedAgent
 import heapq # Basically a Priority Queue
 
 class Car(CellAgent):
-    """
-    Agent that navigates toward its destination using A*.
-    """
 
     def __init__(self, model, cell, destination):
         super().__init__(model)
@@ -36,9 +33,6 @@ class Car(CellAgent):
         return None
 
     def _get_neighbors(self, cell, ignore_cars=False):
-        """
-        Yields (next_cell, direction, step_cost) for valid orthogonal moves from `cell`.
-        """
         destination_coordinates = cell.coordinate
         # Road under the cell we are expanding (where the car would be standing)
         current_road = next((a for a in cell.agents if isinstance(a, Road)), None)
@@ -66,11 +60,9 @@ class Car(CellAgent):
             if road is not None and not validMovement(direction, road.direction):
                 continue
 
-            # NEW: can't leave a cell against its own direction
             if current_road is not None and not validMovement(direction, current_road.direction):
                 continue
 
-            # Soft cost for red lights or occupied cells during planning
             cost = 1.0
             if light is not None and not light.state:
                 cost += 4.0

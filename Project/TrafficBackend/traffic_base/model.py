@@ -4,7 +4,7 @@ from mesa.discrete_space import OrthogonalMooreGrid
 from .agent import *
 import json
 
-number_steps = 2
+number_steps = 1
 green_time = 10
 
 #Claude helped with this in order to make it so that the lights are pointing 
@@ -105,10 +105,12 @@ class CityModel(Model):
 
     def _spawn_car(self):
         for spawn_point in self.spawn_points:
-                pos = spawn_point
-                destination = self.random.choice(self.destinations)
-                Car(self, self.grid[pos], destination)
-    
+            cell = self.grid[spawn_point]
+            if any(isinstance(a, Car) for a in cell.agents):
+                continue
+            destination = self.random.choice(self.destinations)
+            Car(self, cell, destination)
+        
         
     def step(self):
         """Advance the model by one step."""

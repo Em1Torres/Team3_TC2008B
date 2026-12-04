@@ -140,3 +140,24 @@ class CityModel(Model):
         if self.idle_steps >= self.max_idle_steps:
             print(f"Simulation stopped: no movement for {self.idle_steps} steps.")
             self.running = False
+
+        # url = "http://localhost:5000/api/"
+        # endpoint = "attempt"
+
+        # data = {
+        #     "year" : 2026,
+        #     "classroom" : 321,
+        #     "name" : "Team 3",
+        #     "current_cars": self.cars_on_screen(),
+        #     "total_arrived": self.cars_arrived,
+        #     "total_spawned": self.cars_generated,
+        # }
+
+        # headers = {
+        #     "Content-Type": "application/json"
+        # }
+
+        # response = requests.post(url+endpoint, data=json.dumps(data), headers=headers)
+
+        # print("Request " + "successful" if response.status_code == 200 else "failed", "Status code:", response.status_code)
+        # print("Response:", response.json())

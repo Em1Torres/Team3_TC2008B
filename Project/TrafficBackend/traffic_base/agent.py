@@ -13,10 +13,10 @@ class Car(CellAgent):
         self.moved = False
         self.model.cars_generated += 1
 
-    def _manhattan(self, a_coord, b_coord):
+    def manhattan(self, a_coord, b_coord):
         return abs(a_coord[0] - b_coord[0]) + abs(a_coord[1] - b_coord[1])
 
-    def _get_direction(self, destination_coordinates, original_coordinates):
+    def get_direction(self, destination_coordinates, original_coordinates):
         dx = original_coordinates[0] - destination_coordinates[0]
         dy = original_coordinates[1] - destination_coordinates[1]
 
@@ -32,14 +32,15 @@ class Car(CellAgent):
             return "Down"
         return None
 
-    def _get_neighbors(self, cell, ignore_cars=False):
+    def get_neighbors(self, cell, ignore_cars=False):
+        # Returns a list of (neighbor_cell, direction, cost) for each valid neighbor of the given cell.
         destination_coordinates = cell.coordinate
-        # Road under the cell we are expanding (where the car would be standing)
+        # Road under the cell where the car is
         current_road = next((a for a in cell.agents if isinstance(a, Road)), None)
 
         for neighbor in cell.neighborhood:
             original_coordinates = neighbor.coordinate
-            direction = self._get_direction(destination_coordinates, original_coordinates)
+            direction = self.get_direction(destination_coordinates, original_coordinates)
             if direction is None:
                 continue
 
@@ -69,22 +70,23 @@ class Car(CellAgent):
             if not ignore_cars and any(isinstance(a, Car) for a in neighbor.agents):
                 cost += 3.0
 
+            #Claude proposed using yield here
             yield neighbor, direction, cost
 
     def astar(self, start_cell, goal_cell):
-        """
-        Returns a list of (cell, direction) steps from `start_cell` to `goal_cell`.
-        """
         if start_cell == goal_cell:
             return []
 
         goal_coord = goal_cell.coordinate
         start_coord = start_cell.coordinate
 
+        #Sent Claude my C++ code and asked for a library that acts the same way
+        # as a priority queue, and he suggested heapq.
         open_heap = []
         counter = 0
+        #Priority is determined by f_score, which is g_score + heuristic (Manhattan distance)
         heapq.heappush(
-            open_heap, (self._manhattan(start_coord, goal_coord), counter, start_cell)
+            open_heap, (self.manhattan(start_coord, goal_coord), counter, start_cell)
         )
 
         came_from = {}
@@ -92,6 +94,7 @@ class Car(CellAgent):
         cell_by_coord = {start_coord: start_cell}
 
         while open_heap:
+            #Ignore the first two values in the tuple, we only care about the cell
             _, _, current = heapq.heappop(open_heap)
             current_coord = current.coordinate
 
@@ -106,7 +109,7 @@ class Car(CellAgent):
                 steps.reverse()
                 return steps
 
-            for next_cell, direction, move_cost in self._get_neighbors(current):
+            for next_cell, direction, move_cost in self.get_neighbors(current):
                 next_coord = next_cell.coordinate
                 tentative_g = g_score[current_coord] + move_cost
 
@@ -114,33 +117,33 @@ class Car(CellAgent):
                     came_from[next_coord] = (current_coord, direction)
                     g_score[next_coord] = tentative_g
                     cell_by_coord[next_coord] = next_cell
-                    f_score = tentative_g + self._manhattan(next_coord, goal_coord)
+                    f_score = tentative_g + self.manhattan(next_coord, goal_coord)
                     counter += 1
                     heapq.heappush(open_heap, (f_score, counter, next_cell))
 
         return []
 
-    def _can_step_onto(self, cell):
+    def can_step(self, cell):
         has_car = any(isinstance(a, Car) for a in cell.agents)
         light = next((a for a in cell.agents if isinstance(a, Traffic_Light)), None)
         red_light = light is not None and not light.state
         return not has_car and not red_light
 
-    def _reached_destination(self):
+    def reached_destination(self):
         return (
             self.destination is not None
             and self.cell is not None
             and self.cell == self.destination.cell
         )
 
-    def _destroy(self):
+    def destroy(self):
         self.model.cars_arrived += 1
         self.cell = None
         self.remove()
 
     def move(self):
-        if self._reached_destination():
-            self._destroy()
+        if self.reached_destination():
+            self.destroy()
             return
         
         if self.destination is None or self.cell == self.destination.cell:
@@ -151,7 +154,7 @@ class Car(CellAgent):
             return
 
         next_cell, direction = self.path[0]
-        if self._can_step_onto(next_cell):
+        if self.can_step(next_cell):
             self.cell = next_cell
             self.direction = direction
             self.steps_taken += 1
@@ -159,7 +162,6 @@ class Car(CellAgent):
             self.moved = True
 
     def step(self):
-        """Determines the new direction it will take, and then moves."""
         self.moved = False  
         self.move()
 

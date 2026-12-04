@@ -42,6 +42,7 @@ export const stats = {
     running: true,
 };
 
+// Claude helped here to add the data to the front end
 function setText(id: string, value: string | number) {
     const el = document.getElementById(id);
     if (el) el.textContent = String(value);
@@ -222,7 +223,8 @@ export async function getStats() {
             stats.arrived = result.carsArrived;
             stats.onScreen = result.carsOnScreen;
             stats.running = result.running;
-
+            
+            // Again, Claude helped here to add the data to the front end
             setText("stat-generated", stats.generated);
             setText("stat-arrived", stats.arrived);
             setText("stat-onscreen", stats.onScreen);

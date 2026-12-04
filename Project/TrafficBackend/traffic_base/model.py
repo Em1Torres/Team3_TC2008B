@@ -5,7 +5,7 @@ from .agent import *
 import json
 import requests
 
-number_steps = 2
+number_steps = 1
 green_time = 10
 
 #Claude helped with this in order to make it so that the lights are pointing 

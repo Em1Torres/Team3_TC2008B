@@ -40,6 +40,8 @@ class Car(CellAgent):
         Yields (next_cell, direction, step_cost) for valid orthogonal moves from `cell`.
         """
         destination_coordinates = cell.coordinate
+        # Road under the cell we are expanding (where the car would be standing)
+        current_road = next((a for a in cell.agents if isinstance(a, Road)), None)
 
         for neighbor in cell.neighborhood:
             original_coordinates = neighbor.coordinate
@@ -59,8 +61,13 @@ class Car(CellAgent):
             if not (has_road or has_dest or light is not None):
                 continue
 
+            # Can't enter a cell against its direction
             road = next((a for a in neighbor.agents if isinstance(a, Road)), None)
             if road is not None and not validMovement(direction, road.direction):
+                continue
+
+            # NEW: can't leave a cell against its own direction
+            if current_road is not None and not validMovement(direction, current_road.direction):
                 continue
 
             # Soft cost for red lights or occupied cells during planning

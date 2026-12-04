@@ -7,6 +7,21 @@ import json
 number_steps = 2
 green_time = 10
 
+#Claude helped with this in order to make it so that the lights are pointing 
+#the right way.
+def light_road_direction(lines, r, c, vertical):
+    """Infer the road direction under a traffic light from its neighbours in the map."""
+    wanted = "^v" if vertical else "<>"
+    names = {"^": "Up", "v": "Down", "<": "Left", ">": "Right"}
+    offsets = [(-1, 0), (1, 0)] if vertical else [(0, -1), (0, 1)]
+    for dr, dc in offsets:
+        rr, cc = r + dr, c + dc
+        if 0 <= rr < len(lines) and 0 <= cc < len(lines[rr].strip()):
+            ch = lines[rr].strip()[cc]
+            if ch in wanted:
+                return names[ch]
+    raise ValueError(f"No road neighbour for light at row {r}, col {c}")
+
 class CityModel(Model):
     """
     Creates a model based on a city map.
@@ -59,6 +74,7 @@ class CityModel(Model):
                         agent = Road(self, cell, dataDictionary[col])
 
                     elif col in ["S", "s"]:
+                        vertical = col == "S" 
                         agent = Traffic_Light(
                             self,
                             cell,
@@ -66,10 +82,8 @@ class CityModel(Model):
                             'vertical' if col == "S" else 'horizontal'
                         )
                         self.traffic_lights.append(agent)
-                        if col == "S":
-                            agent = Road(self, cell, dataDictionary[col])
-                        elif col == "s":
-                            agent = Road(self, cell, dataDictionary[col])
+                        Road(self, cell, light_road_direction(lines, r, c, vertical))
+                        #claude helped with this in order to make it so that the lights are pointing the right way.
 
                     elif col == "#":
                         agent = Obstacle(self, cell)
